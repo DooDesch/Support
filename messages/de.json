@@ -54,6 +54,10 @@
     "metaTitle": "Datenschutzerklärung - DooDesch Support",
     "title": "Datenschutzerklärung"
   },
+  "appPrivacy": {
+    "metaTitle": "Datenschutzerklärung {name} - DooDesch Support",
+    "title": "Datenschutzerklärung {name}"
+  },
   "form": {
     "repoLabel": "Projekt / Repository",
     "repoPlaceholder": "Projekt auswählen ...",

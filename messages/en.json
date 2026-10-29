@@ -54,6 +54,10 @@
     "metaTitle": "Privacy policy - DooDesch Support",
     "title": "Privacy policy"
   },
+  "appPrivacy": {
+    "metaTitle": "{name} privacy policy - DooDesch Support",
+    "title": "{name} privacy policy"
+  },
   "form": {
     "repoLabel": "Project / Repository",
     "repoPlaceholder": "Select a project ...",
