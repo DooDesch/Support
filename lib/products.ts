@@ -11,6 +11,7 @@ const GAME_PREFIXES = ["Palworld-", "ScheduleOne-", "Mimesis-", "Valheim-", "The
 const SLUG_ALIASES: Record<string, string> = {
   "thecabingame-vortex": "vortex",
   "modframework": "mmorpgtycoon2-modframework",
+  "multiplayer": "mmorpgtycoon2-multiplayer",
 };
 
 // Path segments that must never be treated as product slugs.
