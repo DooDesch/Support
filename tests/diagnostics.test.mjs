@@ -40,6 +40,22 @@ test("confirmed durable write survives reopening and retry does not duplicate",(
 test("matching failures group independently of account, report and session",()=>{
   const a=sample(),b=sample();assert.equal(fingerprint(a),fingerprint(b));b.events[0].line++;assert.notEqual(fingerprint(a),fingerprint(b));
 });
+const crash=()=>({schema:1,product:"mmorpgtycoon2-framework",report_id:randomUUID(),diagnostic_session:randomUUID(),kind:"crash",consent:true,comment:"",
+  build:{framework:"0.11.0",game:"b".repeat(64),mods:[{id:"doodesch.waves",version:"0.3.1"}]},mod:"",reason:"",
+  crash:{code:"0xc0000005",frames:[{module:"MT2.exe",offset:"0x95f93a"},{module:"MT2Framework.dll",offset:"0x28d0"}]},log:["loaded C:\\Users\\Alice\\mod"]});
+test("a framework report is stored privately, redacted and grouped by its place in the code",()=>{
+  const value=sanitizeDiagnostic(crash()),db=openDiagnosticStore();
+  assert.equal(JSON.stringify(value).includes("Alice"),false);
+  db.exec("DELETE FROM issue_queue");persistDiagnostic(db,value,"framework");
+  assert.equal(db.prepare("SELECT build FROM reports WHERE id=?").get(value.report_id).build,"0.11.0");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM issue_queue").get().n,0);db.close();
+  const other=crash();assert.equal(fingerprint(crash()),fingerprint(other));
+  other.crash.frames[0].offset="0x1";assert.notEqual(fingerprint(crash()),fingerprint(other));
+});
+test("a framework report without consent, with a save or with unknown fields is refused",()=>{
+  for(const extra of [{consent:false},{save:"bytes"},{product:"mmorpgtycoon2-other"},{log:["x".repeat(769)]},{crash:{code:"5",frames:[]}}])
+    assert.throws(()=>sanitizeDiagnostic({...crash(),...extra}));
+});
 test("private read rejects missing and wrong admin tokens",()=>{
   for(const token of ["","Bearer bad","Bearer "+"b".repeat(48)])assert.equal(adminAuthorized(new Request("https://localhost",{headers:{authorization:token}})),false);
   assert.equal(adminAuthorized(new Request("https://localhost",{headers:{authorization:"Bearer "+"a".repeat(48)}})),true);

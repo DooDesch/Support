@@ -37,7 +37,36 @@ export const diagnosticSchema = z.object({
     action_id: z.union([z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/), z.literal("")]),
   }).strict()).max(256),
 }).strict();
-export type Diagnostic = z.infer<typeof diagnosticSchema>;
+export type MultiplayerDiagnostic = z.infer<typeof diagnosticSchema>;
+
+const moduleName = z.string().regex(/^[A-Za-z0-9_.+ -]{1,80}$/);
+const address = z.string().regex(/^0x[0-9a-f]{1,16}$/);
+
+// A crash or an aborted session of a game with mods. The save of the player is never part of it.
+export const frameworkReportSchema = z.object({
+  schema: z.literal(1),
+  product: z.literal("mmorpgtycoon2-framework"),
+  report_id: uuid,
+  diagnostic_session: uuid,
+  kind: z.enum(["crash", "aborted"]),
+  consent: z.literal(true),
+  comment: z.string().max(2000),
+  build: z.object({
+    framework: z.string().regex(/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?$/),
+    game: z.union([hash, z.literal("")]),
+    mods: z.array(z.object({ id: label, version: label }).strict()).max(128),
+  }).strict(),
+  // The mod that reported an aborted session, empty for a crash.
+  mod: z.union([label, z.literal("")]),
+  reason: z.string().max(2000),
+  crash: z.object({
+    code: z.union([address, z.literal("")]),
+    frames: z.array(z.object({ module: moduleName, offset: address }).strict()).max(64),
+  }).strict().nullable(),
+  log: z.array(z.string().max(768)).max(400),
+}).strict();
+export type FrameworkReport = z.infer<typeof frameworkReportSchema>;
+export type Diagnostic = MultiplayerDiagnostic | FrameworkReport;
 
 export function redactDiagnosticText(text: string): string {
   return text
@@ -51,6 +80,15 @@ export function redactDiagnosticText(text: string): string {
 }
 
 export function sanitizeDiagnostic(input: unknown): Diagnostic {
+  if (typeof input === "object" && input !== null && "product" in input && input.product === "mmorpgtycoon2-framework") {
+    const report = frameworkReportSchema.parse(input);
+    return {
+      ...report,
+      comment: redactDiagnosticText(report.comment),
+      reason: redactDiagnosticText(report.reason),
+      log: report.log.map(redactDiagnosticText),
+    };
+  }
   const value = diagnosticSchema.parse(input);
   return {
     ...value,

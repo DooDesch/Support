@@ -66,6 +66,12 @@ export function PrivacyDe({
           Eine optionale Beschreibung bleibt privat.
         </p>
         <p>
+          Das Mod Framework für MMORPG Tycoon 2 kann nach einem Absturz oder einer abgebrochenen
+          Sitzung einen Bericht vorbereiten. Er wird nur übertragen, wenn du im Spiel zustimmst,
+          und du kannst ihn dort vorher lesen. Enthalten sind die Versionen des Spiels, des
+          Frameworks und deiner Mods, die Stelle im Programm und die letzten Zeilen des Logs.
+        </p>
+        <p>
           Reguläre Berichte enthalten keine Spielstände, Chats, Screenshots oder Steam-Konto-IDs.
           Kontonummern, Benutzerpfade, Adressen und übliche Zugangsdatenfelder werden vor der
           Übertragung und erneut auf dem Server gefiltert. Bitte schreibe keine persönlichen

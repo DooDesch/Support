@@ -66,6 +66,12 @@ export function PrivacyEn({
           multiplayer session. An optional description remains private.
         </p>
         <p>
+          The Mod Framework for MMORPG Tycoon 2 can prepare a report after a crash or an
+          aborted session. It is uploaded only when you agree to it in the game, and you
+          can read it there first. It contains the versions of the game, the Framework and
+          your mods, the place in the program where the crash happened and the last lines of the log.
+        </p>
+        <p>
           Regular reports do not include saves, chat, screenshots or Steam account
           IDs. Account numbers, user paths, addresses and common credential fields
           are filtered before upload and again on the server. Please keep personal
