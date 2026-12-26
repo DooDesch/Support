@@ -62,9 +62,16 @@ export function openDiagnosticStore(): DatabaseSync {
 export function bundleDigest(value: Diagnostic): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
+const withoutNumbers = (text: string) => text.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi,"[id]").replace(/\b\d+(?:\.\d+)?\b/g,"#");
+const buildOf = (value: Diagnostic) => value.product === "mmorpgtycoon2-framework" ? value.build.framework : value.build.multiplayer;
 export function fingerprint(value: Diagnostic): string {
+  // The place in the code groups a crash, the mod and its message group an aborted session.
+  if (value.product === "mmorpgtycoon2-framework")
+    return createHash("sha256").update(JSON.stringify([value.product, value.build.framework, value.kind, value.mod,
+      value.crash ? [value.crash.code, ...value.crash.frames.slice(0, 5).map((frame) => frame.module + "+" + frame.offset)] : withoutNumbers(value.reason)]))
+      .digest("hex").slice(0, 24);
   const error = value.events.findLast((event) => event.level === "error");
-  const cause=error?.cause.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi,"[id]").replace(/\b\d+(?:\.\d+)?\b/g,"#");
+  const cause=error ? withoutNumbers(error.cause) : undefined;
   // Source/line/code group the same failure across participants. Private messages stay out.
   return createHash("sha256").update(JSON.stringify([value.build.multiplayer, value.kind,
     error?.code ?? "manual", error?.source ?? "", error?.line ?? 0,cause??""])).digest("hex").slice(0, 24);
@@ -88,8 +95,8 @@ export function persistDiagnostic(db: DatabaseSync, value: Diagnostic, ip: strin
     if (Number(total?.count) >= 10000) throw new DiagnosticError(503, "diagnostics_capacity");
     db.prepare("INSERT INTO limits VALUES (?,?,1) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN bucket=excluded.bucket THEN count+1 ELSE 1 END,bucket=excluded.bucket").run(key, bucket);
     db.prepare("INSERT INTO reports(id,digest,fingerprint,received,session,kind,build,payload) VALUES (?,?,?,?,?,?,?,?)")
-      .run(value.report_id, digest, fingerprint(value), now, value.diagnostic_session, value.kind, value.build.multiplayer, JSON.stringify(value));
-    if(value.kind==="error") db.prepare("INSERT OR IGNORE INTO issue_queue(fingerprint,build) VALUES (?,?)").run(fingerprint(value),value.build.multiplayer);
+      .run(value.report_id, digest, fingerprint(value), now, value.diagnostic_session, value.kind, buildOf(value), JSON.stringify(value));
+    if(value.product==="mmorpgtycoon2-multiplayer"&&value.kind==="error") db.prepare("INSERT OR IGNORE INTO issue_queue(fingerprint,build) VALUES (?,?)").run(fingerprint(value),value.build.multiplayer);
     db.exec("COMMIT");
   } catch (error) { db.exec("ROLLBACK"); throw error; }
   return { report_id: value.report_id, sha256: digest, stored_at: new Date(now).toISOString() };

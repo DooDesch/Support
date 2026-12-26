@@ -1,4 +1,4 @@
-# Private Multiplayer diagnostics
+# Private diagnostics of the Multiplayer and the Mod Framework
 
 The in-game reporter sends schema 1 JSON to `POST /api/diagnostics` over HTTPS.
 It does not use the public `/api/report` form. A receipt is returned only after
@@ -11,7 +11,12 @@ Credentials, account numbers, addresses and user paths are filtered again on the
 server. Installed mod metadata means manifests found in the profile; it does not
 assert that every installed mod is active.
 
-The machine-readable contract is generated at `api/diagnostics/1.json`.
+The Mod Framework sends its own report with `product` set to `mmorpgtycoon2-framework`:
+a crash or an aborted session, the versions of the mods, the place in the code and the
+last lines of the log. It never contains a save. These reports queue no public issue.
+
+The machine-readable contracts are generated at `api/diagnostics/1.json` (Multiplayer)
+and `api/diagnostics/framework-1.json` (Mod Framework).
 Run `node --experimental-strip-types tools/diagnostics-schema.mjs` after schema changes.
 CI checks that this generated file matches the server validator.
 
